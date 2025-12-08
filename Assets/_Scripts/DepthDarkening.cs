@@ -2,64 +2,77 @@ using UnityEngine;
 
 public class DepthDarkener_NoShader : MonoBehaviour
 {
-    public float minBrightness = 0.3f;   // darkest when very close or behind camera
-    public float maxBrightness = 1.0f;   // brightest when far away
-    public float fadeStart = 0.5f;       // distance where fading begins
-    public float fadeEnd = 20f;          // full brightness distance
+    [Header("Depth Fade Distances")]
+    public float fadeStart = 0.5f;   // distance where fade begins
+    public float fadeEnd = 20f;      // distance where fade ends
 
-    private Color[] originalColors;
+    [Header("Contrast Control")]
+    [Tooltip("Lower = stronger contrast. 1 = linear. 0.5 = high contrast.")]
+    public float contrastPower = 0.6f;
+
+    [Header("Layer & Colors")]
+    public string targetLayerName = "ground";  // Only affect objects on this layer
+    [Tooltip("Hex colors")]
+    public string nearColorHex = "#231709";  // near color
+    public string farColorHex = "#9A7B4F";   // far color
+
+    private Color nearColor;
+    private Color farColor;
+    private Renderer[] renderers;
+    private int targetLayer;
 
     void Start()
     {
-        // Cache original colors so we don't overwrite permanently
-        Renderer[] renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
-        originalColors = new Color[renderers.Length];
+        // Convert hex strings to Colors
+        if (!ColorUtility.TryParseHtmlString(nearColorHex, out nearColor))
+            nearColor = Color.red;
 
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            if (renderers[i].material.HasProperty("_Color"))
-                originalColors[i] = renderers[i].material.color;
-            else
-                originalColors[i] = Color.white;
-        }
+        if (!ColorUtility.TryParseHtmlString(farColorHex, out farColor))
+            farColor = Color.blue;
+
+        // Get target layer index
+        targetLayer = LayerMask.NameToLayer(targetLayerName);
+
+        // Cache all renderers
+        renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
     }
 
     void LateUpdate()
     {
-        Renderer[] renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
         Vector3 camPos = transform.position;
         Vector3 camForward = transform.forward;
 
-        for (int i = 0; i < renderers.Length; i++)
+        foreach (var rend in renderers)
         {
-            Renderer rend = renderers[i];
-            Material mat = rend.material;
+            // Skip objects not on the target layer
+            if (rend.gameObject.layer != targetLayer)
+                continue;
 
-            if (!mat.HasProperty("_Color")) 
+            Material mat = rend.material;
+            if (!mat.HasProperty("_Color"))
                 continue;
 
             Vector3 toObj = rend.transform.position - camPos;
 
-            // Signed depth: >0 = in front, <0 = behind
+            // Depth = distance in front/behind camera
             float depth = Vector3.Dot(toObj, camForward);
-
-            float brightness;
 
             if (depth <= 0)
             {
-                // Behind camera: dark
-                brightness = minBrightness;
+                // Behind camera → use nearColor
+                mat.color = nearColor;
             }
             else
             {
-                // In front: map distance to brightness
+                // Map depth to 0–1 range
                 float t = Mathf.InverseLerp(fadeStart, fadeEnd, depth);
-                brightness = Mathf.Lerp(minBrightness, maxBrightness, t);
-            }
 
-            // Apply brightness to original color
-            Color baseCol = originalColors[i];
-            mat.color = baseCol * brightness;
+                // Apply contrast curve
+                t = Mathf.Pow(t, contrastPower);
+
+                // Lerp between nearColor and farColor
+                mat.color = Color.Lerp(nearColor, farColor, t);
+            }
         }
     }
 }

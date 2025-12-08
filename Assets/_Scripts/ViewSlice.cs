@@ -10,7 +10,6 @@ public class SliceVisibility : MonoBehaviour
         if (cube == null) return;
 
         FollowCam.eView currentView = FollowCam.CURRENT_VIEW;
-        if (FollowCam.CURRENT_VIEW == FollowCam.eView.POV) return;
 
         Vector3 cubePos = cube.transform.position;
 

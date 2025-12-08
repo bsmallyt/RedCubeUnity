@@ -4,8 +4,6 @@ using UnityEngine.InputSystem;
 
 public class RedCube : MonoBehaviour
 {
-    private MovementType movementMode = MovementType.None;
-
     [Header("Inscribed")]
     public float moveForce = 25f;
     public float airControlMultiplier = 0.8f;
@@ -34,11 +32,8 @@ public class RedCube : MonoBehaviour
 
         controls.Gameplay.SwitchView.performed += ctx =>
         {
-            if (movementMode == MovementType.Paper)
-            {
-                FollowCam.SWITCH_VIEW();
-                UpdateConstraintsForView(FollowCam.CURRENT_VIEW);
-            }
+            FollowCam.SWITCH_VIEW();
+            UpdateConstraintsForView(FollowCam.CURRENT_VIEW);
         };
 
         rb = GetComponent<Rigidbody>();
@@ -59,19 +54,8 @@ public class RedCube : MonoBehaviour
 
     void FixedUpdate()
     {
-        switch (movementMode)
-        {
-            default:
-                HandleRotate();
-                break;
-        }
-
+        HandleRotate();
         HandleJump();
-    }
-
-    public void SetMovementMove(MovementType mode)
-    {
-        movementMode = mode;
     }
 
     public void UpdateConstraintsForView(FollowCam.eView view)
@@ -205,6 +189,4 @@ public class RedCube : MonoBehaviour
             jumpPressed = false;
         }
     }
-
-    public MovementType CurrentMovementMode => movementMode;
 }
