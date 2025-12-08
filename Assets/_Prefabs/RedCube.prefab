@@ -154,7 +154,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RedCube
   moveForce: 25
   airControlMultiplier: 0.8
-  jumpForce: 10
+  jumpForce: 12
   jumpDetection: 0.5
   maxSpeed: 5
   cubeSize: 1
